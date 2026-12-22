@@ -3,9 +3,9 @@
 ## Day 1 — 2026-12-22
 **Hours worked:** 5
 **Shipped today:** Named the product Billdown and scaffolded it (Next.js 16, strict TypeScript, Tailwind, Zod, Vitest, ESLint). Added CI that runs lint, type-check and tests on every push to main. Created the public repo and deployed the landing page to https://billdown.vercel.app/. Built a Zod-validated price catalog: 19 current models across OpenAI, Anthropic, Google, Mistral, DeepSeek and Groq, plus 10 legacy models, with cache, batch, long-context and off-peak prices and cache lifetimes in seconds. Wrote PRICING_SOURCES.md with an official URL and check date for every price. Added evidence-backed quality tiers for 6 task types with rated, unrated and excluded statuses, a hallucination cutoff and a recommendation-eligibility check, documented in MODEL_TIERS.md. Added CLAUDE.md, a 10-question interview script and blank CUSTOMER_CONVERSATIONS.md templates. 18 tests pass.
-**Learned:** TODO-HUMAN: what you learned today
-**Stuck on:** Models evaluation.
-**Tomorrow:** Build the cost engine with tests, and the workload form.
+**Learned:** Missing benchmark data is not the same as low quality. Our first version put models with no scores in the "efficient" tier, so the tool could have recommended Ministral 3 3B for summarisation even though it shows a 24.2% hallucination rate. An AI review of the repo caught this. Models without evidence are now "unrated" and never recommended. I also learned that caching rules differ a lot between providers: minimum tokens, cache lifetime and write cost all vary.
+**Stuck on:** Every Vitest suite failed on Windows because of the lowercase drive letter in the VS Code working directory. Switching to vmThreads on Windows fixed it. Mistral's marketing page and API docs also showed different prices for Mistral Large, so we used the API docs.
+**Tomorrow:** Add dated prices, build the cost engine with tests, and build the workload form.
 
 ### Assumptions and ambiguities (Day 1)
 - **Lineups:** every current general-purpose text model on each provider's official models page is included. DeepSeek and Groq publish only two current priced models each, so they have no mid-tier.
