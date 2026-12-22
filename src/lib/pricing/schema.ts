@@ -9,7 +9,8 @@ export const PROVIDERS = [
   "groq",
 ] as const;
 
-export const LINEUP_ROLES = ["flagship", "mid", "small"] as const;
+/** "legacy": an older model still on the official pricing page. It can be a user's current model but is never recommended. */
+export const LINEUP_ROLES = ["flagship", "mid", "small", "legacy"] as const;
 
 const usdPerMTok = z.number().nonnegative();
 

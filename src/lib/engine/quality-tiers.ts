@@ -89,6 +89,11 @@ export const MODEL_TIERS: Readonly<Record<string, ModelTiers>> = {
     "code-generation": vibeCode("strong", 79.48, 7),
     agentic: terminalBench("strong", 58.08, 11),
   },
+  "gpt-6.1-terra": {
+    ...byIndex("strong", 47, {}),
+    "code-generation": vibeCode("strong", 75.52, 16),
+    agentic: terminalBench("strong", 51.01, 15),
+  },
   "gpt-6-luna": {
     ...byIndex("efficient", 24, {}),
     "code-generation": vibeCode("efficient", 65.31, 39),
@@ -100,6 +105,11 @@ export const MODEL_TIERS: Readonly<Record<string, ModelTiers>> = {
     }),
     "code-generation": vibeCode("frontier", 83.52, 2),
     agentic: terminalBench("frontier", 66.16, 3),
+  },
+  "claude-opus-5-6": {
+    ...byIndex("frontier", 65, {}),
+    "code-generation": vibeCode("frontier", 80.47, 5),
+    agentic: terminalBench("frontier", 67.17, 2),
   },
   "claude-sonnet-5-6": {
     ...byIndex("frontier", 59, {}),
@@ -123,6 +133,13 @@ export const MODEL_TIERS: Readonly<Record<string, ModelTiers>> = {
     }),
     "code-generation": vibeCode("strong", 75.77, 15),
     agentic: terminalBench("frontier", 64.14, 5),
+  },
+  "gemini-4-neon": {
+    ...byIndex("frontier", 59, {
+      chat: place("frontier", "AA Intelligence Index 59; LMArena text #4 (1514)", SRC.arena),
+    }),
+    "code-generation": vibeCode("frontier", 80.23, 6),
+    agentic: terminalBench("frontier", 63.64, 7),
   },
   "gemini-helium": {
     ...byIndex("strong", 55, {

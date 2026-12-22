@@ -10,8 +10,8 @@ import {
 } from "./quality-tiers";
 
 describe("quality tiers", () => {
-  it("gives every catalog model a tier for every task type", () => {
-    for (const model of MODEL_CATALOG) {
+  it("gives every non-legacy catalog model a tier for every task type", () => {
+    for (const model of MODEL_CATALOG.filter((m) => m.lineupRole !== "legacy")) {
       const tiers = MODEL_TIERS[model.id];
       expect(tiers, model.id).toBeDefined();
       for (const task of TASK_TYPES) {
@@ -20,8 +20,8 @@ describe("quality tiers", () => {
     }
   });
 
-  it("has no tier entries for models missing from the catalog", () => {
-    const catalogIds = new Set(MODEL_CATALOG.map((m) => m.id));
+  it("has tier entries only for non-legacy catalog models", () => {
+    const catalogIds = new Set(MODEL_CATALOG.filter((m) => m.lineupRole !== "legacy").map((m) => m.id));
     expect(Object.keys(MODEL_TIERS).filter((id) => !catalogIds.has(id))).toEqual([]);
   });
 
