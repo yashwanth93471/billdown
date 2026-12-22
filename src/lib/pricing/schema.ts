@@ -13,8 +13,11 @@ export const LINEUP_ROLES = ["flagship", "mid", "small"] as const;
 
 const usdPerMTok = z.number().nonnegative();
 
+const ttlSecondsSchema = z.number().int().positive().nullable();
+
 const cacheWriteSchema = z.object({
   ttl: z.string().min(1),
+  ttlSeconds: ttlSecondsSchema,
   perMTok: usdPerMTok,
 });
 
@@ -29,7 +32,8 @@ const cacheSchema = z.object({
   writes: z.array(cacheWriteSchema),
   storagePerMTokHour: usdPerMTok.nullable(),
   minTokens: z.number().int().positive().nullable(),
-  ttl: z.string().min(1).nullable(),
+  defaultTtlSeconds: ttlSecondsSchema,
+  ttlNote: z.string().min(1).nullable(),
 });
 
 const batchSchema = z.object({

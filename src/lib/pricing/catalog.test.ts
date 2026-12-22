@@ -22,6 +22,15 @@ describe("pricing catalog", () => {
     }
   });
 
+  it("gives every listed cache write price a numeric lifetime", () => {
+    for (const model of MODEL_CATALOG) {
+      const writes = [...model.cache.writes, ...(model.longContext?.cacheWrites ?? [])];
+      for (const write of writes) {
+        expect(write.ttlSeconds, `${model.id} ${write.ttl}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
   it("documents in notes why a provider has no mid-tier model", () => {
     for (const provider of PROVIDERS) {
       const models = MODEL_CATALOG.filter((m) => m.provider === provider);
