@@ -1,0 +1,32 @@
+# Build log
+
+## Day 1 — 2026-12-22
+**Hours worked:** 5
+**Shipped today:** Named the product Billdown and scaffolded it (Next.js 16, strict TypeScript, Tailwind, Zod, Vitest, ESLint). Added CI that runs lint, type-check and tests on every push to main. Created the public repo and deployed the landing page to https://billdown.vercel.app/. Built a Zod-validated price catalog: 19 current models across OpenAI, Anthropic, Google, Mistral, DeepSeek and Groq, plus 10 legacy models, with cache, batch, long-context and off-peak prices and cache lifetimes in seconds. Wrote PRICING_SOURCES.md with an official URL and check date for every price. Added evidence-backed quality tiers for 6 task types with rated, unrated and excluded statuses, a hallucination cutoff and a recommendation-eligibility check, documented in MODEL_TIERS.md. Added CLAUDE.md, a 10-question interview script and blank CUSTOMER_CONVERSATIONS.md templates. 18 tests pass.
+**Learned:** TODO-HUMAN: what you learned today
+**Stuck on:** Models evaluation.
+**Tomorrow:** Build the cost engine with tests, and the workload form.
+
+### Assumptions and ambiguities (Day 1)
+- **Lineups:** every current general-purpose text model on each provider's official models page is included. DeepSeek and Groq publish only two current priced models each, so they have no mid-tier.
+- **Groq's open-weight model:** the brief asks for "at least one open-weight model served by a hosted provider". Groq's only publicly priced production open-weight text models are gpt-oss-120b and gpt-oss-20b (Llama 3.3 70B and 3.1 8B show "ContactSales"), so those two are used.
+- **Legacy models:** older models still on an official pricing page are priced so users can select them as their current model, but they are never recommended. Mistral has none: its deprecated models are not on the pricing page and their model pages return 404. DeepSeek and Groq have none either.
+- **Derived batch prices:** Mistral and Groq publish only a flat 50% batch discount, so their batch prices are derived from it rather than read from a per-model price list.
+- **DeepSeek pricing:** standard price means the peak-hour price; off-peak prices are stored separately.
+- **Conflicting sources:** the Mistral Large 4 API docs ($0.7 / $2.1) disagree with the marketing FAQ ($0.5 / $1.5). The API docs value is used.
+- **Undocumented values are null:** Mistral Small 4 and Ministral 3 3B cache read prices ("-" on the pricing page), several cache minimums, and cache lifetimes with no fixed figure.
+- **Gemini 3.8 Flash:** its listed price runs "through December 31, 2026" and rises on 2027-01-01. Decision: switch to dated prices tomorrow. Until then the catalog stores the current price, flagged as ending 2026-12-31.
+- **Quality tiers:**
+  - No current primary benchmark means "unrated" (never recommended), not "efficient".
+  - Classification/extraction and RAG/Q&A use the Artificial Analysis Intelligence Index as a proxy, because no current benchmark covers those tasks across these models.
+  - Code generation never falls to the efficient tier, nor does agentic work, even for "cheapest that works".
+- **Hallucination cutoff:** above 15% hallucination or below 95% answer rate on an exact-version Vectara result excludes a model from summarisation and RAG/Q&A. Decision: keep these values.
+- **Benchmark mirrors** (third-party copies of leaderboards) were not used; only primary leaderboard pages were.
+- **Tooling:**
+  - TypeScript stays on ^5 as pinned by the Next.js template, not the newer TypeScript 7.
+  - Vitest uses the vmThreads pool on Windows, because a lowercase drive letter in VS Code's terminal made every suite fail.
+
+### Mistakes (Day 1)
+- **Commit message error:** commit b7cb905 says "Nine legacy models" but adds ten. The project rules forbid amending history, so it stays as is.
+- **Wrong commit count:** my first end-of-day report said 11 commits when the repo had 10.
+- **Wrong placement count:** the first MODEL_TIERS.md change list said 35 placements moved from efficient to unrated. The correct number is 32, and it was fixed before committing.
