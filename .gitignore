@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Vercel
+.vercel/
+
+# Test coverage
+coverage/
+
+# Private assignment brief (not to be committed)
+docs/BRIEF.md
+
+# Environment files (keep the example template)
+.env
+.env.*
+!.env.example
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log
