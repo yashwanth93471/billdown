@@ -2,10 +2,14 @@
 
 Every price in [src/lib/pricing/catalog.ts](src/lib/pricing/catalog.ts), with the official page it came from. All prices are USD standard list prices per 1M tokens. Every page was opened on 2026-12-22, and every price was compared a second time against a fresh load of its pricing page. Values a provider does not document are `null` in the data and marked "not documented" here.
 
-How the lineups were chosen: for each provider I opened the official models page, took the current lineup, and picked the flagship, a mid-tier model and the smallest current text model. Two providers publish only two current priced models, as noted under each.
+How the lineups were chosen: for each provider I opened the official models page and included every current general-purpose text model. Two providers publish only two current priced models, as noted under each.
+
+**Legacy models** are older models still listed on an official pricing page that teams are likely to still be running. They have prices so a user can select one as their current model. They have no quality tiers, and the engine never recommends them.
+
+**Cache lifetimes** are stored in seconds: `ttlSeconds` on each cache write price and `defaultTtlSeconds` per model. A value is `null` where the provider documents no fixed lifetime, and the provider's wording is kept as a note. Values used: Anthropic 5m = 300 and 1h = 3,600 (default 300). OpenAI GPT-5.6 and later 30m = 1,800 and 12h = 43,200 (default 1,800). GPT-5.5 "24h" only = 86,400. GPT-4.1 and GPT-4o mini `null` ("typically remain active for around 5 to 10 minutes of inactivity, up to one hour"). Groq 7,200 ("expires after 2 hours without use"). Google implicit caching, Mistral and DeepSeek `null`.
 
 ## OpenAI
-Lineup: https://developers.openai.com/api/docs/models lists four current models (GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna) and nothing smaller than Luna. Terra was skipped.
+Lineup: https://developers.openai.com/api/docs/models lists four current models (GPT-6.3 Astra, GPT-6.2 Sol, GPT-6.1 Terra, GPT-6 Luna) and nothing smaller than Luna. All four are included.
 - gpt-6.3-astra: input $8.00 / output $40.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6.3-astra prompt caching: write $10.00 (30m) or $20.00 (12h) / read $0.40 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6.3-astra batch: input $4.00 / output $20.00 / cached input $0.20 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
@@ -14,19 +18,42 @@ Lineup: https://developers.openai.com/api/docs/models lists four current models 
 - gpt-6.2-sol prompt caching: write $2.50 (30m) or $5.00 (12h) / read $0.10 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6.2-sol batch: input $1.00 / output $5.00 / cached input $0.05 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6.2-sol long context (>272,000 input tokens): input $4.00 / output $15.00 / cached input $0.20 / write $5.00 (30m) or $10.00 (12h); batch input $2.00 / output $7.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- gpt-6.1-terra: input $1.00 / output $5.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- gpt-6.1-terra prompt caching: write $1.25 (30m) or $2.50 (12h) / read $0.05 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- gpt-6.1-terra batch: input $0.50 / output $2.50 / cached input $0.025 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- gpt-6.1-terra long context (>272,000 input tokens): input $2.00 / output $7.50 / cached input $0.10 / write $2.50 (30m) or $5.00 (12h); batch input $1.00 / output $3.75 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6-luna: input $0.10 / output $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6-luna prompt caching: write $0.125 (30m) or $0.25 (12h) / read $0.01 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6-luna batch: input $0.05 / output $0.25 / cached input $0.005 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - gpt-6-luna long context (>272,000 input tokens): input $0.20 / output $0.75 / cached input $0.02 / write $0.25 (30m) or $0.50 (12h); batch input $0.10 / output $0.375 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
 - Cache rules: minimum 1,024 visible input tokens for GPT-5.6 and later; TTL 30m by default, 12h in the Responses API; writes are a total rate, not a surcharge; no storage charge mentioned — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-22
 - Batch rules: 50% discount, 24h window. No sentence says batch and cache stack, but the Batch table lists cached input at half the standard cached price — https://developers.openai.com/api/docs/guides/batch — checked 2026-12-22
-- Context window: 1,050,000 tokens for all three — https://developers.openai.com/api/docs/models — checked 2026-12-22
+- Context window: 1,050,000 tokens for all four current models — https://developers.openai.com/api/docs/models — checked 2026-12-22
+- Legacy gpt-6.2-astra: input $8.00 / output $40.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-6.2-astra prompt caching: write $10.00 (30m) or $20.00 (12h) / read $0.40 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-6.2-astra batch: input $4.00 / output $20.00 / cached input $0.20 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-6.2-astra long context (>272,000 input tokens): input $16.00 / output $60.00 / cached input $0.80 / write $20.00 (30m) or $40.00 (12h); batch input $8.00 / output $30.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-5.5: input $5.00 / output $30.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-5.5 prompt caching: write at the normal input rate ("No additional cache-write charge") / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-5.5 batch: input $2.50 / output $15.00 / cached input $0.25 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-5.5 long context (>272,000 input tokens): input $10.00 / output $45.00 / cached input $1.00; batch input $5.00 / output $22.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4.1: input $2.00 / output $8.00 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4.1 prompt caching: write at the normal input rate / read $0.50 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4.1 batch: input $1.00 / output $4.00 per 1M tokens (no batch cached-input price listed) — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4o-mini: input $0.15 / output $0.60 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4o-mini prompt caching: write at the normal input rate / read $0.075 per 1M tokens — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy gpt-4o-mini batch: input $0.075 / output $0.30 per 1M tokens (no batch cached-input price listed) — https://developers.openai.com/api/docs/pricing — checked 2026-12-22
+- Legacy cache rules: for models before GPT-5.6, "No additional cache-write charge"; GPT-5.5 supports only "24h" retention; the minimum cacheable length "varies with request settings" (null) — https://developers.openai.com/api/docs/guides/prompt-caching — checked 2026-12-22
+- Legacy status and context windows: gpt-6.2-astra 1,050,000; gpt-5.5 1,050,000; gpt-4.1 1,047,576 ("Status: Deprecated"); gpt-4o-mini 128,000 ("Status: Deprecated") — https://developers.openai.com/api/docs/models/gpt-6.2-astra , https://developers.openai.com/api/docs/models/gpt-5.5 , https://developers.openai.com/api/docs/models/gpt-4.1 , https://developers.openai.com/api/docs/models/gpt-4o-mini — checked 2026-12-22
 
 ## Anthropic
-Lineup: https://platform.claude.com/docs/en/about-claude/models/overview lists four current models (Claude Fable 5.2, Claude Opus 5.6, Claude Sonnet 5.6, Claude Haiku 5.5). Opus 5.6 was skipped. Anthropic recommends it as the default starting point, but Fable 5.2 is the top and most expensive model.
+Lineup: https://platform.claude.com/docs/en/about-claude/models/overview lists four current models (Claude Fable 5.2, Claude Opus 5.6, Claude Sonnet 5.6, Claude Haiku 5.5). All four are included.
 - claude-fable-5-2: input $8 / output $40 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-fable-5-2 prompt caching: write $10 (5m) or $16 (1h) / read $0.20 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-fable-5-2 batch: input $4 / output $20 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- claude-opus-5-6: input $4 / output $20 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- claude-opus-5-6 prompt caching: write $5 (5m) or $8 (1h) / read $0.20 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- claude-opus-5-6 batch: input $2 / output $10 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-sonnet-5-6: input $2 / output $10 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-sonnet-5-6 prompt caching: write $2.50 (5m) or $4 (1h) / read $0.10 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-sonnet-5-6 batch: input $1 / output $5 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
@@ -34,16 +61,30 @@ Lineup: https://platform.claude.com/docs/en/about-claude/models/overview lists f
 - claude-haiku-5-5 prompt caching (prompts up to 100,000 tokens): write $0.125 (5m) or $0.20 (1h) / read $0.01 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-haiku-5-5 batch (prompts up to 100,000 tokens): input $0.05 / output $0.25 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
 - claude-haiku-5-5 long context (prompts over 100,000 tokens): input $0.50 / output $2.50 / write $0.625 (5m) or $1 (1h) / read $0.05; batch input $0.25 / output $1.25 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
-- Cache rules: minimum 512 tokens for all three; 5-minute TTL by default (refreshed on each hit), 1-hour at the higher write price; no storage charge — https://platform.claude.com/docs/en/build-with-claude/prompt-caching — checked 2026-12-22
+- Cache rules: minimum 512 tokens for all four current models; 5-minute TTL by default (refreshed on each hit), 1-hour at the higher write price; no storage charge — https://platform.claude.com/docs/en/build-with-claude/prompt-caching — checked 2026-12-22
 - Stacking: "Cache multipliers stack with other pricing modifiers, including the Batch API discount and data residency." — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
-- Long context: Fable 5.2 and Sonnet 5.6 have the full 1M context at standard pricing; only Haiku 5.5 has the 100,000-token tier — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
-- Context window: 1M tokens for all three — https://platform.claude.com/docs/en/about-claude/models/overview — checked 2026-12-22
+- Long context: Fable 5.2, Opus 5.6, Sonnet 5.6, Opus 4.8 and Sonnet 4.6 have the full 1M context at standard pricing; only Haiku 5.5 has the 100,000-token tier — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Context window: 1M tokens for all four current models — https://platform.claude.com/docs/en/about-claude/models/overview — checked 2026-12-22
+- Legacy claude-opus-4-8: input $5 / output $25 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-opus-4-8 prompt caching: write $6.25 (5m) or $10 (1h) / read $0.50 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-opus-4-8 batch: input $2.50 / output $12.50 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-sonnet-4-6: input $3 / output $15 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-sonnet-4-6 prompt caching: write $3.75 (5m) or $6 (1h) / read $0.30 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-sonnet-4-6 batch: input $1.50 / output $7.50 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-haiku-4-5-20251001: input $1 / output $5 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-haiku-4-5-20251001 prompt caching: write $1.25 (5m) or $2 (1h) / read $0.10 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy claude-haiku-4-5-20251001 batch: input $0.50 / output $2.50 per 1M tokens — https://platform.claude.com/docs/en/about-claude/pricing — checked 2026-12-22
+- Legacy cache minimums: Opus 4.8 and Sonnet 4.6 1,024 tokens; Haiku 4.5 4,096 tokens — https://platform.claude.com/docs/en/build-with-claude/prompt-caching — checked 2026-12-22
+- Legacy IDs and context windows: `claude-opus-4-8` and `claude-sonnet-4-6` are dateless pinned IDs; Haiku 4.5 is `claude-haiku-4-5-20251001` (alias `claude-haiku-4-5`) — https://platform.claude.com/docs/en/about-claude/models/model-ids-and-versions ; context 1M, 1M and 200K — https://platform.claude.com/docs/en/about-claude/models/overview — checked 2026-12-22
 
 ## Google (Gemini API)
-Lineup: https://aistudio.google.com/docs/models lists four current tiers (Carbon, Neon, Helium, 3.5 Flash-Lite). Neon was skipped. The old `ai.google.dev/gemini-api/docs/*` URLs now 301-redirect to `aistudio.google.com/docs/*`.
+Lineup: https://aistudio.google.com/docs/models lists four current tiers (Carbon, Neon, Helium, 3.5 Flash-Lite). All four are included. The old `ai.google.dev/gemini-api/docs/*` URLs now 301-redirect to `aistudio.google.com/docs/*`.
 - gemini-4-carbon: input $4.00 / output $20.00 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
 - gemini-4-carbon prompt caching: write at the normal input rate (no surcharge) / read $0.20 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
 - gemini-4-carbon batch: input $2.00 / output $10.00 / cache read $0.10 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- gemini-4-neon: input $3.00 / output $15.00 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- gemini-4-neon prompt caching: write at the normal input rate (no surcharge) / read $0.15 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- gemini-4-neon batch: input $1.50 / output $7.50 / cache read $0.075 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
 - gemini-helium: input $1.50 / output $7.50 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
 - gemini-helium prompt caching: write at the normal input rate (no surcharge) / read $0.075 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
 - gemini-helium batch: input $0.75 / output $3.75 / cache read $0.0375 per 1M tokens — https://aistudio.google.com/docs/pricing — checked 2026-12-22
@@ -54,7 +95,18 @@ Lineup: https://aistudio.google.com/docs/models lists four current tiers (Carbon
 - Upcoming change (not in the data yet): "Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate." — https://aistudio.google.com/docs/caching — checked 2026-12-22
 - Stacking: "Gemini 4, Gemini 3.8 Flash, and Gemini 3.6 Flash apply their full discount across Standard, Flex, Batch, and Priority tiers." For 3.5 Flash-Lite, stacking is shown only by the listed batch cache price — https://aistudio.google.com/docs/caching — checked 2026-12-22
 - Batch rules: "Batch API usage is priced at 50% of the standard interactive API cost" — https://aistudio.google.com/docs/batch-api — checked 2026-12-22
-- Context window: 1,048,576 tokens for all three — https://aistudio.google.com/docs/models/gemini-4-carbon , https://aistudio.google.com/docs/models/gemini-helium , https://aistudio.google.com/docs/models/gemini-3.5-flash-lite — checked 2026-12-22
+- Context window: 1,048,576 tokens for all four current models — https://aistudio.google.com/docs/models/gemini-4-carbon , https://aistudio.google.com/docs/models/gemini-4-neon , https://aistudio.google.com/docs/models/gemini-helium , https://aistudio.google.com/docs/models/gemini-3.5-flash-lite — checked 2026-12-22
+- Legacy gemini-3.8-flash: input $0.75 / output $3.75 per 1M tokens, listed "through December 31, 2026"; from 2027-01-01 input $1.50 / output $7.50 — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-3.8-flash prompt caching: write not documented / read $0.075 per 1M tokens (from 2027-01-01: $0.15); storage $0.50 per 1M tokens per hour (from 2027-01-01: $1.00) — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-3.8-flash batch: input $0.375 / output $1.875 / cache read $0.0375 per 1M tokens (from 2027-01-01: $0.75 / $3.75 / $0.075) — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-3.1-flash-lite: input $0.25 / output $1.50 per 1M tokens (text/image/video; audio input $0.50) — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-3.1-flash-lite prompt caching: write not documented / read $0.025 per 1M tokens (audio $0.05); storage $1.00 per 1M tokens per hour — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-3.1-flash-lite batch: input $0.125 / output $0.75 / cache read $0.0125 per 1M tokens; storage $0.50 per 1M tokens per hour — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-2.5-flash-lite: input $0.10 / output $0.40 per 1M tokens (text/image/video; audio input $0.30) — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-2.5-flash-lite prompt caching: write not documented / read $0.01 per 1M tokens (audio $0.03); storage $1.00 per 1M tokens per hour — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy gemini-2.5-flash-lite batch: input $0.05 / output $0.20 / cache read $0.01 per 1M tokens (the standard cache rate, so batch and cache do not stack) — https://aistudio.google.com/docs/pricing — checked 2026-12-22
+- Legacy cache minimums: "at least 4,096 input tokens on Gemini 4 and Gemini 3 models, or 2,048 tokens on Gemini 2.5 models"; batch cache hits "pay the standard context caching rates" unless the model applies its discount across tiers — https://aistudio.google.com/docs/caching , https://aistudio.google.com/docs/batch-api — checked 2026-12-22
+- Legacy context windows: 1,048,576 tokens for all three; gemini-2.5-flash-lite "is not deprecated and will continue to be served until further notice" — https://aistudio.google.com/docs/models/gemini-3.8-flash , https://aistudio.google.com/docs/models/gemini-3.1-flash-lite , https://aistudio.google.com/docs/models/gemini-2.5-flash-lite — checked 2026-12-22
 
 ## Mistral
 Lineup: https://docs.mistral.ai/getting-started/models/ lists Mistral Large 4 and Mistral Small 4 (GA) and the Ministral 3 family (GA). Mistral 5 Flash and Mistral 5 Nano are Public Preview, so they were not used.
@@ -70,6 +122,7 @@ Lineup: https://docs.mistral.ai/getting-started/models/ lists Mistral Large 4 an
 - Cache rules: "Cached prompt tokens are billed at 10% of the model's standard input token price, unless the pricing page lists a different cached input price for that model"; "Prompts with fewer than 64 tokens don't have cache hits"; TTL and write cost not documented — https://docs.mistral.ai/inference/conversations/advanced/prompt-caching — checked 2026-12-22
 - Batch rules: "Run asynchronous inference on large workloads at a 50% discount"; stacking with caching not documented — https://docs.mistral.ai/inference/batch-processing — checked 2026-12-22
 - Conflict: the marketing FAQ at https://mistral.ai/pricing says "Mistral Large is listed at $0.5 per million input tokens and $1.5 per million output tokens". The API docs table says $0.7 / $2.1 for Mistral Large 4, and the docs value is used.
+- Legacy: none. The deprecated Mistral Medium 3.5 (retires 2027-04-30) and Mistral Large 3 (retires 2027-04-30) are not on the pricing page, and their model pages return 404. Magistral Medium/Small and Mistral 7B appear on the pricing page, but the models page lists only retired API IDs for them, so they cannot be selected reliably — https://docs.mistral.ai/getting-started/models/ , https://docs.mistral.ai/inference/pricing — checked 2026-12-22
 - Context window: "1M" for Large 4 (https://docs.mistral.ai/models/mistral-large-4-0), "256K" for Small 4 (https://docs.mistral.ai/models/mistral-small-4-0-26-03) and Ministral 3 3B (https://docs.mistral.ai/models/ministral-3-3b-25-12), stored as 1,000,000 and 256,000 — checked 2026-12-22
 
 ## DeepSeek
@@ -84,6 +137,7 @@ Lineup: the API offers two models, `deepseek-v4-pro` and `deepseek-flash`, so th
 - Cache rules: on by default; cleared "usually within a few hours to a few days"; no minimum, write charge or storage charge documented — https://api-docs.deepseek.com/guides/kv_cache — checked 2026-12-22
 - Batch: no batch API documented on the pricing page — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-22
 - Context window: 1M for both — https://api-docs.deepseek.com/quick_start/pricing — checked 2026-12-22
+- Legacy: none. The pricing page lists only the two current models; the updates log (2026-04-24 entry) said `deepseek-chat` and `deepseek-reasoner` "will be discontinued in three months (2026-07-24)" — https://api-docs.deepseek.com/updates — checked 2026-12-22
 
 ## Groq (open-weight models)
 Lineup: https://console.groq.com/docs/models lists `openai/gpt-oss-120b` and `openai/gpt-oss-20b` as the only production open-weight text models with a public price, so there is no mid-tier. Llama 3.3 70B and Llama 3.1 8B are production but priced "ContactSales". https://groq.com/pricing rendered no LLM prices when fetched, so prices come from each model's docs page.
@@ -96,9 +150,12 @@ Lineup: https://console.groq.com/docs/models lists `openai/gpt-oss-120b` and `op
 - Cache rules: minimum "ranging from 128 to 1024 tokens depending on the specific model used" (no per-model figure, so null); "All cached data automatically expires after 2 hours without use" (the same page elsewhere says "a few hours") — https://console.groq.com/docs/prompt-caching — checked 2026-12-22
 - Batch rules: "Pricing is at a 50% cost discount compared to synchronous API pricing"; "All batch tokens are billed at the 50% batch rate regardless of cache status", so batch and cache do not stack — https://console.groq.com/docs/batch — checked 2026-12-22
 - Context window: 131,072 tokens for both — https://console.groq.com/docs/models — checked 2026-12-22
+- Legacy: none. Groq's other production text models (Llama 3.3 70B, Llama 3.1 8B) show "ContactSales" instead of a price — https://console.groq.com/docs/models — checked 2026-12-22
 
 ## Promotions
-None of the 16 chosen models has a promotional standard price. Promotions found on the same pages that do not affect the data: OpenAI Ultrafast speed tier (ends 2027-02-28), Gemini 3.8 Flash / 3.6 Flash (through 2026-12-31). Neither model is in the catalog.
+Gemini 3.8 Flash (legacy) is stored at the price listed "through December 31, 2026" and flagged as a promotion ending 2026-12-31, with the 2027 price in its note. None of the other catalog models has a promotional standard price. Promotions found on the same pages that do not affect the data: OpenAI Ultrafast speed tier (ends 2027-02-28), Gemini 3.8 Flash / 3.6 Flash (through 2026-12-31). Gemini 3.6 Flash is not in the catalog.
 
 ## Second-pass check
 I re-opened every pricing page above on 2026-12-22 and compared each number with a first pass made the same day. No price mismatches were found and nothing was corrected.
+
+Prices added later on 2026-12-22 (Opus 5.6, Terra, Neon and the legacy models) were read from the official pages that day. Opus 5.6, Terra and Neon were each read twice: once in the first research pass and once when added. The legacy prices were read once.
