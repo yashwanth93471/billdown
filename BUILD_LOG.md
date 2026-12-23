@@ -30,3 +30,13 @@
 - **Commit message error:** commit b7cb905 says "Nine legacy models" but adds ten. The project rules forbid amending history, so it stays as is.
 - **Wrong commit count:** my first end-of-day report said 11 commits when the repo had 10.
 - **Wrong placement count:** the first MODEL_TIERS.md change list said 35 placements moved from efficient to unrated. The correct number is 32, and it was fixed before committing.
+
+### Assumptions and ambiguities (Day 2, 2026-12-23)
+- **Dated prices:** a price change replaces whole top-level price fields (input, output, cache, batch) from its effective date, inclusive. Dates are compared as ISO strings in no particular timezone; the engine is given the date and never reads the clock.
+- **Gemini 4 cache write change (2027-01-12):** applied to gemini-4-carbon and gemini-4-neon only. Gemini Helium's pages never call it a Gemini 4 model. TODO-HUMAN: confirm whether Gemini Helium is a Gemini 4 model.
+- **Gemini 4 batch writes after 2027-01-12:** the caching page says batch jobs "continue to use free implicit caching", so batch cache writes stay at the batch input rate. A new `batch.cacheWritePerMTok` field holds it; `null` means "scale the standard write price by the batch discount".
+- **Opting out of Gemini 4 cache writes** turns off new caching, so it is the same as "no caching" in the engine, not a separate lever.
+- **Cache activation for Mistral is `null`:** the page asks for `prompt_cache_key` but never says whether caching happens without it.
+- **GPT-4o mini caching is treated as automatic:** the guide does not list supported models, but the pricing page lists a cached-input price for it.
+- **Cache lifetimes corrected:** GPT-5.5 (was 86,400 s) and GPT-4.1 are now `null`. "24h" retention "typically" lasts around 30 minutes, so 24 hours is a maximum, not a lifetime.
+- **Cutoff wording:** MODEL_TIERS.md now compares the 15% / 95% cutoff only with the four flagship or mid-tier Vectara rows actually checked. The old "97.2%" answer-rate figure was not backed by any recorded row and was replaced with the four rows' real figures.

@@ -44,8 +44,8 @@ Vectara's leaderboard asks each model to "summarize each document, using only th
 - its answer rate is below **95%**.
 
 Why these numbers:
-- **15% hallucination:** this sits above every current-generation flagship or mid-tier model I checked on the board. The highest is Gemini 4 Argon at 12.1%; Claude Sonnet 4.6 is at 10.6% and Claude Opus 5.5 at 9.9%. So a model is excluded only if it hallucinates more than any frontier-lab model of its generation.
-- **95% answer rate:** a model that declines more than 1 in 20 documents can't be relied on for either task. The flagship-class models checked all answer 97.2% or more.
+- **15% hallucination:** this sits above the four flagship or mid-tier rows I checked on the board: Gemini 4 Argon 12.1%, Claude Sonnet 4.6 10.6%, Claude Opus 5.5 9.9% and GPT-5.5 9.3%. So a model is excluded if it hallucinates more than all four of those. I didn't check the rest of the board, so this says nothing about how the cutoff compares with other flagship models.
+- **95% answer rate:** a model that declines more than 1 in 20 documents can't be relied on for either task. The same four rows answer 99.1% to 100.0% (Gemini 4 Argon 99.1%, Claude Sonnet 4.6 99.9%, Claude Opus 5.5 99.7%, GPT-5.5 100.0%; re-read 2026-12-23).
 
 The cutoff applies only to exact version matches: the listed name has to identify the same snapshot as the catalog model. Rows such as "gpt-6-astra" or the unversioned "DeepSeek-V4-Pro" were not used.
 
