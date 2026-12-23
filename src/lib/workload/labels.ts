@@ -10,6 +10,16 @@ export const TASK_LABELS: Readonly<Record<TaskType, string>> = {
   agentic: "Agentic / multi-step",
 };
 
+/** Task names for use mid-sentence. */
+export const TASK_PHRASES: Readonly<Record<TaskType, string>> = {
+  chat: "chat",
+  "classification-extraction": "classification and extraction",
+  summarisation: "summarisation",
+  "code-generation": "code generation",
+  "rag-qa": "RAG and Q&A",
+  agentic: "agentic, multi-step work",
+};
+
 export const REQUIREMENT_LABELS: Readonly<Record<QualityRequirement, string>> = {
   "must-stay-frontier": "Must stay frontier",
   "good-enough": "Good enough is fine",

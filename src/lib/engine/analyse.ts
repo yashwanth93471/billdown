@@ -1,5 +1,5 @@
 import type { ModelPricing } from "@/lib/pricing/schema";
-import { REQUIREMENT_LABELS, TASK_LABELS, TIER_LABELS } from "@/lib/workload/labels";
+import { REQUIREMENT_LABELS, TASK_PHRASES, TIER_LABELS } from "@/lib/workload/labels";
 import type { Workload, WorkloadLine } from "@/lib/workload/schema";
 import {
   LEVERS,
@@ -88,7 +88,7 @@ const tradeOff = (ctx: EngineContext, line: WorkloadLine, candidate: ModelPricin
   const tier = ratedTier(ctx, candidate.id, line);
   const currentTier = ratedTier(ctx, current.id, line);
   const quality = tier
-    ? `${TIER_LABELS[tier]} for ${TASK_LABELS[line.taskType].toLowerCase()}${currentTier && currentTier !== tier ? ` (yours: ${TIER_LABELS[currentTier].toLowerCase()})` : ""}`
+    ? `${TIER_LABELS[tier]} for ${TASK_PHRASES[line.taskType]}${currentTier && currentTier !== tier ? ` (yours: ${TIER_LABELS[currentTier].toLowerCase()})` : ""}`
     : null;
   const parts = [
     quality,
@@ -106,7 +106,7 @@ const lineWarnings = (ctx: EngineContext, line: WorkloadLine, model: ModelPricin
   return [
     model.lineupRole === "legacy" ? `${model.displayName} is a legacy model: it is priced but never recommended.` : null,
     model.lineupRole !== "legacy" && tier === null
-      ? `${model.displayName} has no current benchmark rating for ${TASK_LABELS[line.taskType].toLowerCase()}, so it can be priced but is not recommended for it.`
+      ? `${model.displayName} has no current benchmark rating for ${TASK_PHRASES[line.taskType]}, so it can be priced but is not recommended for it.`
       : null,
     fitsContext(model, line)
       ? null
@@ -145,7 +145,7 @@ const describeReason = (
     return "This line has no traffic, so there is nothing to save.";
   }
   const requirement = REQUIREMENT_LABELS[line.qualityRequirement];
-  const task = TASK_LABELS[line.taskType].toLowerCase();
+  const task = TASK_PHRASES[line.taskType];
   const chosen = findModel(ctx, chosenId);
   const tier = ratedTier(ctx, chosenId, line);
   if (chosenId !== line.modelId && chosen && tier) {
@@ -181,8 +181,14 @@ const options = (ctx: EngineContext, line: WorkloadLine, current: ModelPricing):
 
 const lineAssumptions = (ctx: EngineContext, line: WorkloadLine, plans: readonly PricedPlan[], steps: OptimisedSteps): string[] => {
   const anyCaching = plans.some((p) => p.streams.some((s) => s.cachingApplied));
+  const stackingUnknown = steps.afterBatch.streams
+    .filter((s) => s.cachingApplied && line.canWaitPct > 0)
+    .map((s) => findModel(ctx, s.stream.modelId))
+    .filter((m): m is ModelPricing => m !== null && m.batch !== null && m.batchStacksWithCache === null)
+    .map((m) => `${m.displayName}: whether batch and cache discounts stack is not documented, so batched requests get no cache discount.`);
   return [
     ...plans.flatMap((p) => p.streams.flatMap((s) => s.assumptions)),
+    ...stackingUnknown,
     steps.routing.targetId ? ctx.routing[line.taskType].reason : null,
     steps.routing.targetId && line.canWaitPct > 0
       ? "Requests that can wait are assumed to be spread evenly between the routed models."
