@@ -40,3 +40,18 @@
 - **GPT-4o mini caching is treated as automatic:** the guide does not list supported models, but the pricing page lists a cached-input price for it.
 - **Cache lifetimes corrected:** GPT-5.5 (was 86,400 s) and GPT-4.1 are now `null`. "24h" retention "typically" lasts around 30 minutes, so 24 hours is a maximum, not a lifetime.
 - **Cutoff wording:** MODEL_TIERS.md now compares the 15% / 95% cutoff only with the four flagship or mid-tier Vectara rows actually checked. The old "97.2%" answer-rate figure was not backed by any recorded row and was replaced with the four rows' real figures.
+- **Engine month:** 30 days (2,592,000 s, 720 h), with requests spread evenly (Poisson arrivals) for the cache hit rate.
+- **Cache lifetime used:** each model's default lifetime only (for example Anthropic's 5-minute cache, not the 1-hour option). For low-traffic lines the 1-hour write could be cheaper; not modelled yet.
+- **Write price when caching:** the write price listed for the default lifetime; "input-rate" models pay the input price; "undocumented" also pays the input price, shown as an assumption.
+- **No documented cache minimum** (DeepSeek, Groq, older OpenAI models): the prefix is assumed to qualify, shown as an assumption.
+- **Cache storage:** charged only for opt-in caching with a listed storage price, for one copy of the prefix all month. No model in today's catalog has both, so it is never charged on live prices.
+- **Undocumented batch/cache stacking (`null`)** is treated as "does not stack", the cautious choice, and shown as an assumption.
+- **Already caching and already batching** carry over to every recommended model, including routed streams. If the new model can't cache the prefix (for example it's below the minimum), the result warns "After the change: …".
+- **Routing** splits a single stream into main and easy streams; requests that can wait are assumed to be spread evenly across them. The easy shares (50% classification, 30% chat, summarisation and RAG, 20% code, 10% agentic) are assumptions in `src/lib/engine/routing-assumptions.ts`, not measurements.
+- **Ties:** when two candidates have the same fully optimised cost, the current model wins, then catalog order.
+- **Context fit:** a model fits if input + output tokens per request ≤ its context window.
+- **Savings sum:** incremental savings telescope, so they sum to current minus optimised up to floating-point error (tested below 1e-9 relative). Rounding happens only for display.
+- **Example workloads:** token counts and shares in `src/lib/workload/examples.ts` are illustrative assumptions, not customer data. The brief's "GPT-4-class models" is read as GPT-4.1.
+
+### Mistakes (Day 2)
+- **Wrong hand calculations in five test expectations:** I priced the fixture model "mid" at $1 input instead of $2 in four expected values, and rounded a fifth literal too early. The engine was right; the tests caught my arithmetic and the expectations were corrected before committing.
