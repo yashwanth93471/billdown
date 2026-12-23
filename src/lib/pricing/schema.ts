@@ -22,7 +22,17 @@ const cacheWriteSchema = z.object({
   perMTok: usdPerMTok,
 });
 
+export const CACHE_ACTIVATION_MODES = ["automatic", "opt-in"] as const;
+
+/** How caching starts: "automatic" with no request change, "opt-in" via a request parameter, null if the docs don't say. */
+const cacheActivationSchema = z.object({
+  mode: z.enum(CACHE_ACTIVATION_MODES).nullable(),
+  evidence: z.string().min(1),
+  source: z.url(),
+});
+
 const cacheSchema = z.object({
+  activation: cacheActivationSchema,
   readPerMTok: usdPerMTok.nullable(),
   /**
    * "listed": the provider publishes write prices (see `writes`).
@@ -41,6 +51,8 @@ const batchSchema = z.object({
   inputPerMTok: usdPerMTok,
   outputPerMTok: usdPerMTok,
   cacheReadPerMTok: usdPerMTok.nullable(),
+  /** null: no separate batch write price is published, so the standard write price is scaled by the batch discount. */
+  cacheWritePerMTok: usdPerMTok.nullable(),
   /** "listed": per-model batch prices are published. "documented-discount": derived from a documented flat discount. */
   basis: z.enum(["listed", "documented-discount"]),
 });
@@ -62,9 +74,19 @@ const offPeakSchema = z.object({
   schedule: z.string().min(1),
 });
 
-const promotionSchema = z.object({
+/** A published future price. From `effectiveFrom` (inclusive), each field in `set` replaces the model's field. */
+const priceChangeSchema = z.object({
+  effectiveFrom: z.iso.date(),
   note: z.string().min(1),
-  endsOn: z.iso.date(),
+  source: z.url(),
+  set: z
+    .object({
+      inputPerMTok: usdPerMTok,
+      outputPerMTok: usdPerMTok,
+      cache: cacheSchema,
+      batch: batchSchema.nullable(),
+    })
+    .partial(),
 });
 
 export const modelPricingSchema = z
@@ -82,7 +104,7 @@ export const modelPricingSchema = z
     longContext: longContextSchema.nullable(),
     offPeak: offPeakSchema.nullable(),
     contextWindowTokens: z.number().int().positive(),
-    promotion: promotionSchema.nullable(),
+    priceChanges: z.array(priceChangeSchema),
     sources: z.object({
       pricing: z.url(),
       model: z.url(),
@@ -94,7 +116,11 @@ export const modelPricingSchema = z
   })
   .superRefine((model, ctx) => {
     const fail = (message: string) => ctx.addIssue({ code: "custom", message });
-    const { cache, batch, longContext, offPeak } = model;
+    const { cache, batch, longContext, offPeak, priceChanges } = model;
+    const dates = priceChanges.map((c) => c.effectiveFrom);
+    if (dates.some((d, i) => i > 0 && d <= (dates[i - 1] ?? ""))) {
+      fail("price changes must be in strictly ascending date order");
+    }
 
     if (cache.readPerMTok !== null && cache.readPerMTok > model.inputPerMTok) {
       fail("cache read must not cost more than standard input");
@@ -133,3 +159,5 @@ export const modelCatalogSchema = z
 export type Provider = (typeof PROVIDERS)[number];
 export type LineupRole = (typeof LINEUP_ROLES)[number];
 export type ModelPricing = z.infer<typeof modelPricingSchema>;
+export type PriceChange = z.infer<typeof priceChangeSchema>;
+export type CacheActivationMode = (typeof CACHE_ACTIVATION_MODES)[number];

@@ -31,6 +31,14 @@ describe("pricing catalog", () => {
     }
   });
 
+  it("records cache activation per provider as documented, with a source", () => {
+    const expected = { openai: "automatic", anthropic: "opt-in", google: "automatic", mistral: null, deepseek: "automatic", groq: "automatic" };
+    for (const model of MODEL_CATALOG) {
+      expect(model.cache.activation.mode, model.id).toBe(expected[model.provider]);
+      expect(new URL(model.cache.activation.source).protocol, model.id).toBe("https:");
+    }
+  });
+
   it("documents in notes why a provider has no mid-tier model", () => {
     for (const provider of PROVIDERS) {
       const models = MODEL_CATALOG.filter((m) => m.provider === provider);

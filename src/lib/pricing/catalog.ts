@@ -1,4 +1,4 @@
-import type { ModelPricing } from "./schema";
+import type { ModelPricing, PriceChange } from "./schema";
 
 const CHECKED_AT = "2026-12-22";
 
@@ -7,6 +7,11 @@ const ANTHROPIC = {
   models: "https://platform.claude.com/docs/en/about-claude/models/overview",
   caching: "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
 };
+const ANTHROPIC_CACHE_ACTIVATION = {
+  mode: "opt-in",
+  evidence: "'Messages API: Opt in with cache_control, at the top level or on blocks.' 'Automatic caching' also needs a top-level cache_control field.",
+  source: ANTHROPIC.caching,
+} as const;
 const ANTHROPIC_CACHE_TTL = "5 minutes by default (refreshed on each hit); 1 hour at the higher write price";
 
 const OPENAI = {
@@ -15,9 +20,16 @@ const OPENAI = {
   caching: "https://developers.openai.com/api/docs/guides/prompt-caching",
   batch: "https://developers.openai.com/api/docs/guides/batch",
 };
+const OPENAI_CACHE_ACTIVATION = {
+  mode: "automatic",
+  evidence: "'Prompt caching is enabled by default for supported OpenAI models.' On GPT-5.6 and later, explicit mode with no breakpoints turns it off.",
+  source: OPENAI.caching,
+} as const;
 const OPENAI_CACHE_TTL = "30 minutes by default; 12 hours in the Responses API at the higher write price";
-const OPENAI_LEGACY_CACHE_TTL =
+const OPENAI_IN_MEMORY_CACHE_TTL =
   "'in_memory' retention: entries 'typically remain active for around 5 to 10 minutes of inactivity, up to one hour'";
+const OPENAI_24H_CACHE_TTL =
+  "'24h' retention 'typically keeps entries available for around 30 minutes and can retain them for up to 24 hours'";
 const OPENAI_LONG_CONTEXT_THRESHOLD = 272_000;
 
 const GOOGLE = {
@@ -25,20 +37,37 @@ const GOOGLE = {
   caching: "https://aistudio.google.com/docs/caching",
   batch: "https://aistudio.google.com/docs/batch-api",
 };
+const GOOGLE_CACHE_ACTIVATION = {
+  mode: "automatic",
+  evidence: "'Implicit caching is enabled by default on all Gemini 2.5 and newer models.'",
+  source: GOOGLE.caching,
+} as const;
 const GOOGLE_IMPLICIT_CACHE_TTL = "Implicit cache, best-effort, up to 24 hours";
-const GOOGLE_CACHE_WRITE_CHANGE =
-  "Caching page: from 2027-01-12, cache writes on all Gemini 4 models cost 1.25x the base input rate (opt-out per request). Not yet in effect.";
+const GEMINI_4_CACHE_WRITE_CHANGE_DATE = "2027-01-12";
+const GEMINI_4_CACHE_WRITE_MULTIPLIER = 1.25;
+/** Model IDs the caching page's "all Gemini 4 models" covers for certain. Gemini Helium's pages never call it Gemini 4. */
+const GEMINI_4_IDS: readonly string[] = ["gemini-4-carbon", "gemini-4-neon"];
 
 const MISTRAL = {
   pricing: "https://docs.mistral.ai/inference/pricing",
   caching: "https://docs.mistral.ai/inference/conversations/advanced/prompt-caching",
   batch: "https://docs.mistral.ai/inference/batch-processing",
 };
+const MISTRAL_CACHE_ACTIVATION = {
+  mode: null,
+  evidence: "The caching page says to 'Set the same prompt_cache_key on requests that are likely to share a prefix' but never says whether caching happens without it.",
+  source: MISTRAL.caching,
+} as const;
 
 const DEEPSEEK = {
   pricing: "https://api-docs.deepseek.com/quick_start/pricing",
   caching: "https://api-docs.deepseek.com/guides/kv_cache",
 };
+const DEEPSEEK_CACHE_ACTIVATION = {
+  mode: "automatic",
+  evidence: "'Context Caching on Disk Technology is enabled by default for all users', 'without needing to modify their code'.",
+  source: DEEPSEEK.caching,
+} as const;
 const DEEPSEEK_OFF_PEAK =
   "Off-peak = all hours except 01:00-04:00 and 06:00-10:00 UTC Monday-Friday; weekends and Chinese public holidays are off-peak in full";
 
@@ -46,9 +75,14 @@ const GROQ = {
   caching: "https://console.groq.com/docs/prompt-caching",
   batch: "https://console.groq.com/docs/batch",
 };
+const GROQ_CACHE_ACTIVATION = {
+  mode: "automatic",
+  evidence: "'Prompt caching works automatically on all your API requests with no code changes required and no additional fees.'",
+  source: GROQ.caching,
+} as const;
 const GROQ_CACHE_TTL = "Expires after 2 hours without use (the same page elsewhere says 'a few hours')";
 
-export const MODEL_CATALOG: readonly ModelPricing[] = [
+const BASE_CATALOG: readonly ModelPricing[] = [
   {
     id: "gpt-6.3-astra",
     displayName: "GPT-6.3 Astra",
@@ -58,6 +92,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 8,
     outputPerMTok: 40,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.4,
       writeBilling: "listed",
       writes: [
@@ -69,7 +104,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 1800,
       ttlNote: OPENAI_CACHE_TTL,
     },
-    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, basis: "listed" },
+    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -85,7 +120,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: OPENAI.pricing, model: OPENAI.models, caching: OPENAI.caching, batch: OPENAI.batch },
     checkedAt: CHECKED_AT,
     notes: [
@@ -102,6 +137,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 2,
     outputPerMTok: 10,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.1,
       writeBilling: "listed",
       writes: [
@@ -113,7 +149,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 1800,
       ttlNote: OPENAI_CACHE_TTL,
     },
-    batch: { inputPerMTok: 1, outputPerMTok: 5, cacheReadPerMTok: 0.05, basis: "listed" },
+    batch: { inputPerMTok: 1, outputPerMTok: 5, cacheReadPerMTok: 0.05, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -129,7 +165,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: OPENAI.pricing, model: OPENAI.models, caching: OPENAI.caching, batch: OPENAI.batch },
     checkedAt: CHECKED_AT,
     notes: [
@@ -145,6 +181,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.01,
       writeBilling: "listed",
       writes: [
@@ -156,7 +193,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 1800,
       ttlNote: OPENAI_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.05, outputPerMTok: 0.25, cacheReadPerMTok: 0.005, basis: "listed" },
+    batch: { inputPerMTok: 0.05, outputPerMTok: 0.25, cacheReadPerMTok: 0.005, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -172,7 +209,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: OPENAI.pricing, model: OPENAI.models, caching: OPENAI.caching, batch: OPENAI.batch },
     checkedAt: CHECKED_AT,
     notes: [
@@ -189,6 +226,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 8,
     outputPerMTok: 40,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.2,
       writeBilling: "listed",
       writes: [
@@ -200,12 +238,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: [
@@ -222,6 +260,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 2,
     outputPerMTok: 10,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.1,
       writeBilling: "listed",
       writes: [
@@ -233,12 +272,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 1, outputPerMTok: 5, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 1, outputPerMTok: 5, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: ["Full 1M context at standard pricing (no long-context surcharge)."],
@@ -252,6 +291,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.1,
     outputPerMTok: 0.5,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.01,
       writeBilling: "listed",
       writes: [
@@ -263,7 +303,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.05, outputPerMTok: 0.25, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 0.05, outputPerMTok: 0.25, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: 100_000,
@@ -279,7 +319,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: [
@@ -295,6 +335,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 4,
     outputPerMTok: 20,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.2,
       writeBilling: "input-rate",
       writes: [],
@@ -303,12 +344,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.1, basis: "listed" },
+    batch: { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: 0.1, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-4-carbon",
@@ -318,7 +359,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     checkedAt: CHECKED_AT,
     notes: [
       "Implicit caching only; explicit caching is not supported on Gemini 4. No storage fee for implicit caching.",
-      GOOGLE_CACHE_WRITE_CHANGE,
+      "From 2027-01-12, cache writes cost 1.25x the base input rate (see priceChanges); batch jobs keep free writes.",
       "Output price includes thinking tokens.",
     ],
   },
@@ -331,6 +372,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 1.5,
     outputPerMTok: 7.5,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.075,
       writeBilling: "input-rate",
       writes: [],
@@ -339,12 +381,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.75, outputPerMTok: 3.75, cacheReadPerMTok: 0.0375, basis: "listed" },
+    batch: { inputPerMTok: 0.75, outputPerMTok: 3.75, cacheReadPerMTok: 0.0375, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-helium",
@@ -354,7 +396,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     checkedAt: CHECKED_AT,
     notes: [
       "Implicit caching only; explicit caching is not supported. No storage fee for implicit caching.",
-      GOOGLE_CACHE_WRITE_CHANGE,
+      "Not given the 2027-01-12 Gemini 4 cache write change: neither its model page nor the caching page calls Gemini Helium a Gemini 4 model.",
     ],
   },
   {
@@ -366,6 +408,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.3,
     outputPerMTok: 2.5,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.03,
       writeBilling: "undocumented",
       writes: [],
@@ -374,12 +417,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.15, outputPerMTok: 1.25, cacheReadPerMTok: 0.015, basis: "listed" },
+    batch: { inputPerMTok: 0.15, outputPerMTok: 1.25, cacheReadPerMTok: 0.015, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-3.5-flash-lite",
@@ -403,6 +446,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.7,
     outputPerMTok: 2.1,
     cache: {
+      activation: MISTRAL_CACHE_ACTIVATION,
       readPerMTok: 0.07,
       writeBilling: "undocumented",
       writes: [],
@@ -411,12 +455,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: null,
     },
-    batch: { inputPerMTok: 0.35, outputPerMTok: 1.05, cacheReadPerMTok: null, basis: "documented-discount" },
+    batch: { inputPerMTok: 0.35, outputPerMTok: 1.05, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "documented-discount" },
     batchStacksWithCache: null,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: MISTRAL.pricing,
       model: "https://docs.mistral.ai/models/mistral-large-4-0",
@@ -439,6 +483,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.15,
     outputPerMTok: 0.6,
     cache: {
+      activation: MISTRAL_CACHE_ACTIVATION,
       readPerMTok: null,
       writeBilling: "undocumented",
       writes: [],
@@ -447,12 +492,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: null,
     },
-    batch: { inputPerMTok: 0.075, outputPerMTok: 0.3, cacheReadPerMTok: null, basis: "documented-discount" },
+    batch: { inputPerMTok: 0.075, outputPerMTok: 0.3, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "documented-discount" },
     batchStacksWithCache: null,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 256_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: MISTRAL.pricing,
       model: "https://docs.mistral.ai/models/mistral-small-4-0-26-03",
@@ -475,6 +520,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.1,
     outputPerMTok: 0.1,
     cache: {
+      activation: MISTRAL_CACHE_ACTIVATION,
       readPerMTok: null,
       writeBilling: "undocumented",
       writes: [],
@@ -483,12 +529,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: null,
     },
-    batch: { inputPerMTok: 0.05, outputPerMTok: 0.05, cacheReadPerMTok: null, basis: "documented-discount" },
+    batch: { inputPerMTok: 0.05, outputPerMTok: 0.05, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "documented-discount" },
     batchStacksWithCache: null,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 256_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: MISTRAL.pricing,
       model: "https://docs.mistral.ai/models/ministral-3-3b-25-12",
@@ -512,6 +558,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 1.32,
     outputPerMTok: 3.96,
     cache: {
+      activation: DEEPSEEK_CACHE_ACTIVATION,
       readPerMTok: 0.044,
       writeBilling: "input-rate",
       writes: [],
@@ -525,7 +572,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     longContext: null,
     offPeak: { inputPerMTok: 0.66, outputPerMTok: 1.98, cacheReadPerMTok: 0.022, schedule: DEEPSEEK_OFF_PEAK },
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: DEEPSEEK.pricing, model: DEEPSEEK.pricing, caching: DEEPSEEK.caching, batch: null },
     checkedAt: CHECKED_AT,
     notes: [
@@ -543,6 +590,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.3,
     outputPerMTok: 1.2,
     cache: {
+      activation: DEEPSEEK_CACHE_ACTIVATION,
       readPerMTok: 0.006,
       writeBilling: "input-rate",
       writes: [],
@@ -556,7 +604,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     longContext: null,
     offPeak: { inputPerMTok: 0.15, outputPerMTok: 0.6, cacheReadPerMTok: 0.003, schedule: DEEPSEEK_OFF_PEAK },
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: DEEPSEEK.pricing, model: DEEPSEEK.pricing, caching: DEEPSEEK.caching, batch: null },
     checkedAt: CHECKED_AT,
     notes: [
@@ -574,6 +622,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.33,
     outputPerMTok: 0.71,
     cache: {
+      activation: GROQ_CACHE_ACTIVATION,
       readPerMTok: 0.17,
       writeBilling: "input-rate",
       writes: [],
@@ -582,12 +631,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 7200,
       ttlNote: GROQ_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.165, outputPerMTok: 0.355, cacheReadPerMTok: null, basis: "documented-discount" },
+    batch: { inputPerMTok: 0.165, outputPerMTok: 0.355, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "documented-discount" },
     batchStacksWithCache: false,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 131_072,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: "https://console.groq.com/docs/model/openai/gpt-oss-120b",
       model: "https://console.groq.com/docs/models",
@@ -610,6 +659,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.17,
     outputPerMTok: 0.36,
     cache: {
+      activation: GROQ_CACHE_ACTIVATION,
       readPerMTok: 0.09,
       writeBilling: "input-rate",
       writes: [],
@@ -618,12 +668,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 7200,
       ttlNote: GROQ_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.085, outputPerMTok: 0.18, cacheReadPerMTok: null, basis: "documented-discount" },
+    batch: { inputPerMTok: 0.085, outputPerMTok: 0.18, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "documented-discount" },
     batchStacksWithCache: false,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 131_072,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: "https://console.groq.com/docs/model/openai/gpt-oss-20b",
       model: "https://console.groq.com/docs/models",
@@ -645,6 +695,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 1,
     outputPerMTok: 5,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.05,
       writeBilling: "listed",
       writes: [
@@ -656,7 +707,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 1800,
       ttlNote: OPENAI_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.5, outputPerMTok: 2.5, cacheReadPerMTok: 0.025, basis: "listed" },
+    batch: { inputPerMTok: 0.5, outputPerMTok: 2.5, cacheReadPerMTok: 0.025, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -672,7 +723,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: OPENAI.pricing,
       model: "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
@@ -691,6 +742,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 4,
     outputPerMTok: 20,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.2,
       writeBilling: "listed",
       writes: [
@@ -702,12 +754,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 2, outputPerMTok: 10, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: [
@@ -724,6 +776,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 3,
     outputPerMTok: 15,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.15,
       writeBilling: "input-rate",
       writes: [],
@@ -732,12 +785,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 1.5, outputPerMTok: 7.5, cacheReadPerMTok: 0.075, basis: "listed" },
+    batch: { inputPerMTok: 1.5, outputPerMTok: 7.5, cacheReadPerMTok: 0.075, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-4-neon",
@@ -747,7 +800,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     checkedAt: CHECKED_AT,
     notes: [
       "Implicit caching only; explicit caching is not supported. No storage fee for implicit caching.",
-      GOOGLE_CACHE_WRITE_CHANGE,
+      "From 2027-01-12, cache writes cost 1.25x the base input rate (see priceChanges); batch jobs keep free writes.",
     ],
   },
   {
@@ -759,6 +812,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 8,
     outputPerMTok: 40,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.4,
       writeBilling: "listed",
       writes: [
@@ -770,7 +824,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 1800,
       ttlNote: OPENAI_CACHE_TTL,
     },
-    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, basis: "listed" },
+    batch: { inputPerMTok: 4, outputPerMTok: 20, cacheReadPerMTok: 0.2, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -786,7 +840,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: OPENAI.pricing,
       model: "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
@@ -805,15 +859,16 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 5,
     outputPerMTok: 30,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.5,
       writeBilling: "input-rate",
       writes: [],
       storagePerMTokHour: null,
       minTokens: null,
-      defaultTtlSeconds: 86_400,
-      ttlNote: "Only the '24h' retention option is supported on GPT-5.5",
+      defaultTtlSeconds: null,
+      ttlNote: `Only '24h' retention is supported on GPT-5.5. ${OPENAI_24H_CACHE_TTL}`,
     },
-    batch: { inputPerMTok: 2.5, outputPerMTok: 15, cacheReadPerMTok: 0.25, basis: "listed" },
+    batch: { inputPerMTok: 2.5, outputPerMTok: 15, cacheReadPerMTok: 0.25, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: {
       thresholdInputTokens: OPENAI_LONG_CONTEXT_THRESHOLD,
@@ -826,7 +881,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     },
     offPeak: null,
     contextWindowTokens: 1_050_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: OPENAI.pricing,
       model: "https://developers.openai.com/api/docs/models/gpt-5.5",
@@ -837,6 +892,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     notes: [
       "Caching guide: 'No additional cache-write charge' for GPT-5.5 and earlier models.",
       "Minimum cacheable length 'varies with request settings' for models before GPT-5.6, so it is null.",
+      "Cache lifetime is null, not 24 hours: the guide says 24h retention 'typically' lasts around 30 minutes, so 24 hours is only the maximum.",
     ],
   },
   {
@@ -848,20 +904,21 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 2,
     outputPerMTok: 8,
     cache: {
+      activation: OPENAI_CACHE_ACTIVATION,
       readPerMTok: 0.5,
       writeBilling: "input-rate",
       writes: [],
       storagePerMTokHour: null,
       minTokens: null,
       defaultTtlSeconds: null,
-      ttlNote: OPENAI_LEGACY_CACHE_TTL,
+      ttlNote: `Supports 'in_memory' and '24h'; organisations without Zero Data Retention default to '24h'. ${OPENAI_24H_CACHE_TTL}`,
     },
-    batch: { inputPerMTok: 1, outputPerMTok: 4, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 1, outputPerMTok: 4, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: null,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_047_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: OPENAI.pricing,
       model: "https://developers.openai.com/api/docs/models/gpt-4.1",
@@ -883,20 +940,24 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.15,
     outputPerMTok: 0.6,
     cache: {
+      activation: {
+        ...OPENAI_CACHE_ACTIVATION,
+        evidence: "The guide says caching 'is enabled by default for supported OpenAI models' without listing them; GPT-4o mini is treated as supported because the pricing page lists a cached-input price for it.",
+      },
       readPerMTok: 0.075,
       writeBilling: "input-rate",
       writes: [],
       storagePerMTokHour: null,
       minTokens: null,
       defaultTtlSeconds: null,
-      ttlNote: OPENAI_LEGACY_CACHE_TTL,
+      ttlNote: OPENAI_IN_MEMORY_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.075, outputPerMTok: 0.3, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 0.075, outputPerMTok: 0.3, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: null,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 128_000,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: OPENAI.pricing,
       model: "https://developers.openai.com/api/docs/models/gpt-4o-mini",
@@ -918,6 +979,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 5,
     outputPerMTok: 25,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.5,
       writeBilling: "listed",
       writes: [
@@ -929,12 +991,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 2.5, outputPerMTok: 12.5, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 2.5, outputPerMTok: 12.5, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: ["Claude 4.6 and later models include the full 1M context at standard pricing."],
@@ -948,6 +1010,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 3,
     outputPerMTok: 15,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.3,
       writeBilling: "listed",
       writes: [
@@ -959,12 +1022,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 1.5, outputPerMTok: 7.5, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 1.5, outputPerMTok: 7.5, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_000_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: ["Claude 4.6 and later models include the full 1M context at standard pricing."],
@@ -978,6 +1041,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 1,
     outputPerMTok: 5,
     cache: {
+      activation: ANTHROPIC_CACHE_ACTIVATION,
       readPerMTok: 0.1,
       writeBilling: "listed",
       writes: [
@@ -989,12 +1053,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: 300,
       ttlNote: ANTHROPIC_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.5, outputPerMTok: 2.5, cacheReadPerMTok: null, basis: "listed" },
+    batch: { inputPerMTok: 0.5, outputPerMTok: 2.5, cacheReadPerMTok: null, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 200_000,
-    promotion: null,
+    priceChanges: [],
     sources: { pricing: ANTHROPIC.pricing, model: ANTHROPIC.models, caching: ANTHROPIC.caching, batch: ANTHROPIC.pricing },
     checkedAt: CHECKED_AT,
     notes: ["Alias claude-haiku-4-5 points to this dated snapshot."],
@@ -1008,6 +1072,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.75,
     outputPerMTok: 3.75,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.075,
       writeBilling: "undocumented",
       writes: [],
@@ -1016,15 +1081,33 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.375, outputPerMTok: 1.875, cacheReadPerMTok: 0.0375, basis: "listed" },
+    batch: { inputPerMTok: 0.375, outputPerMTok: 1.875, cacheReadPerMTok: 0.0375, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: {
-      note: "Pricing page lists these prices 'through December 31, 2026'. From 2027-01-01: input $1.50, output $7.50, cache read $0.15, storage $1.00/hour; batch $0.75 / $3.75, batch cache $0.075.",
-      endsOn: "2026-12-31",
-    },
+    priceChanges: [
+      {
+        effectiveFrom: "2027-01-01",
+        note: "Pricing page lists the current prices 'through December 31, 2026' and these 'starting January 1, 2027'.",
+        source: GOOGLE.pricing,
+        set: {
+          inputPerMTok: 1.5,
+          outputPerMTok: 7.5,
+          cache: {
+            activation: GOOGLE_CACHE_ACTIVATION,
+            readPerMTok: 0.15,
+            writeBilling: "undocumented",
+            writes: [],
+            storagePerMTokHour: 1,
+            minTokens: 4096,
+            defaultTtlSeconds: null,
+            ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
+          },
+          batch: { inputPerMTok: 0.75, outputPerMTok: 3.75, cacheReadPerMTok: 0.075, cacheWritePerMTok: null, basis: "listed" },
+        },
+      },
+    ],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-3.8-flash",
@@ -1043,6 +1126,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.25,
     outputPerMTok: 1.5,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.025,
       writeBilling: "undocumented",
       writes: [],
@@ -1051,12 +1135,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.125, outputPerMTok: 0.75, cacheReadPerMTok: 0.0125, basis: "listed" },
+    batch: { inputPerMTok: 0.125, outputPerMTok: 0.75, cacheReadPerMTok: 0.0125, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: true,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-3.1-flash-lite",
@@ -1079,6 +1163,7 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     inputPerMTok: 0.1,
     outputPerMTok: 0.4,
     cache: {
+      activation: GOOGLE_CACHE_ACTIVATION,
       readPerMTok: 0.01,
       writeBilling: "undocumented",
       writes: [],
@@ -1087,12 +1172,12 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
       defaultTtlSeconds: null,
       ttlNote: GOOGLE_IMPLICIT_CACHE_TTL,
     },
-    batch: { inputPerMTok: 0.05, outputPerMTok: 0.2, cacheReadPerMTok: 0.01, basis: "listed" },
+    batch: { inputPerMTok: 0.05, outputPerMTok: 0.2, cacheReadPerMTok: 0.01, cacheWritePerMTok: null, basis: "listed" },
     batchStacksWithCache: false,
     longContext: null,
     offPeak: null,
     contextWindowTokens: 1_048_576,
-    promotion: null,
+    priceChanges: [],
     sources: {
       pricing: GOOGLE.pricing,
       model: "https://aistudio.google.com/docs/models/gemini-2.5-flash-lite",
@@ -1107,3 +1192,23 @@ export const MODEL_CATALOG: readonly ModelPricing[] = [
     ],
   },
 ];
+
+const gemini4CacheWriteChange = (model: ModelPricing): PriceChange => ({
+  effectiveFrom: GEMINI_4_CACHE_WRITE_CHANGE_DATE,
+  note: "'Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate.' Writes can be turned off per request, which also turns off new caching. Batch jobs 'continue to use free implicit caching'.",
+  source: GOOGLE.caching,
+  set: {
+    cache: {
+      ...model.cache,
+      writeBilling: "listed",
+      writes: [{ ttl: "implicit", ttlSeconds: null, perMTok: model.inputPerMTok * GEMINI_4_CACHE_WRITE_MULTIPLIER }],
+    },
+    ...(model.batch && { batch: { ...model.batch, cacheWritePerMTok: model.batch.inputPerMTok } }),
+  },
+});
+
+export const MODEL_CATALOG: readonly ModelPricing[] = BASE_CATALOG.map((model) =>
+  GEMINI_4_IDS.includes(model.id)
+    ? { ...model, priceChanges: [...model.priceChanges, gemini4CacheWriteChange(model)] }
+    : model,
+);
